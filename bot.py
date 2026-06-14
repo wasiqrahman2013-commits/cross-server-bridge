@@ -1,5 +1,7 @@
 import discord
 import os
+import threading
+from http.server import HTTPServer, BaseHTTPRequestHandler
 
 # ============================================================
 # CONFIGURATION - Read token from environment variable
@@ -21,6 +23,24 @@ OTHER_ANNOUNCE_CHANNEL_ID = 1463143045041225749
 # Cross-chat channels
 YOUR_CROSS_CHAT_ID = 1514971051417796648
 OTHER_CROSS_CHAT_ID = 1514972555159666708
+
+# ============================================================
+# HEALTH CHECK HTTP SERVER (for platform health probes)
+# ============================================================
+class HealthHandler(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.end_headers()
+        self.wfile.write(b"OK")
+
+    def log_message(self, format, *args):
+        pass  # suppress request logs
+
+def run_health_server():
+    server = HTTPServer(("0.0.0.0", 8000), HealthHandler)
+    server.serve_forever()
+
+threading.Thread(target=run_health_server, daemon=True).start()
 
 # ============================================================
 # BOT SETUP
