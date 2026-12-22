@@ -19,11 +19,11 @@ This repository contains the NexelMC Paper control-agent plugin and its GitHub A
 
 ## Build status
 
-The GitHub Actions workflow **Build NexelControlBridge** completed successfully on 22 Dec 2026. It produced the `NexelControlBridge` artifact. Download it from the Actions run:
+The latest GitHub Actions build completed successfully on 22 Dec 2026. It produced the `NexelControlBridge` artifact:
 
-https://github.com/wasiqrahman2013-commits/cross-server-bridge/actions/runs/51054810365
+https://github.com/wasiqrahman2013-commits/cross-server-bridge/actions/runs/51059619838
 
-A new artifact is produced after each update to `main`.
+If a later source change does not start a build automatically, use **Actions → Build NexelControlBridge → Run workflow**.
 
 ## Install on FreeGameHost
 
