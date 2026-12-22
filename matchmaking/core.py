@@ -1,8 +1,7 @@
 """Deterministic in-memory matchmaking core for NexelMC.
 
-This module is deliberately transport- and database-independent. The HTTP API,
-Discord bot, and Paper plugin should call the same service boundary. Persistence
-and arena execution are adapters added in later milestones.
+Transport- and database-independent queue logic. Persistence and arena execution
+are separate adapters and are not implied by this in-memory prototype.
 """
 from __future__ import annotations
 
@@ -79,10 +78,11 @@ class MatchmakingCore:
             raise QueueError("Invalid player_id")
         if type(rating) is not int or not 0 <= rating <= 100_000:
             raise QueueError("Invalid rating")
+        if party_id is not None and (not party_id.strip() or len(party_id) > 80):
+            raise QueueError("Invalid party_id")
         with self._lock:
-            for queue in self._queues.values():
-                if player_id in queue:
-                    raise QueueError("Player is already queued")
+            if any(player_id in queue for queue in self._queues.values()):
+                raise QueueError("Player is already queued")
             self._queues.setdefault(key, {})[player_id] = QueueMember(
                 player_id, rating, party_id
             )
@@ -101,7 +101,7 @@ class MatchmakingCore:
                           key=lambda m: (m.joined_at, m.player_id))
 
     def form_match(self, key: QueueKey) -> Match | None:
-        """Build balanced teams, never split a party, reserve one free arena."""
+        """Build balanced teams without splitting parties; reserve one free arena."""
         with self._lock:
             arena = next((a for a in self._arenas if a not in self._busy), None)
             if arena is None:
@@ -111,32 +111,47 @@ class MatchmakingCore:
             target = key.team_size * 2
             parties: dict[str, list[QueueMember]] = {}
             for member in members:
-                group = member.party_id or f"solo:{member.player_id}"
-                parties.setdefault(group, []).append(member)
-            groups = sorted(parties.values(), key=lambda g: (min(m.joined_at for m in g), g[0].player_id))
+                group_id = member.party_id or f"solo:{member.player_id}"
+                parties.setdefault(group_id, []).append(member)
+            groups = sorted(
+                parties.values(),
+                key=lambda group: (
+                    min(m.joined_at for m in group),
+                    group[0].player_id,
+                ),
+            )
 
+            chosen_groups: list[list[QueueMember]] = []
             chosen: list[QueueMember] = []
             for group in groups:
-                if len(group) > key.team_size:
-                    continue
-                if len(chosen) + len(group) > target:
+                if len(group) > key.team_size or len(chosen) + len(group) > target:
                     continue
                 candidate = chosen + group
-                if candidate and max(m.rating for m in candidate) - min(m.rating for m in candidate) > self._rating_window:
+                if max(m.rating for m in candidate) - min(m.rating for m in candidate) > self._rating_window:
                     continue
+                chosen_groups.append(group)
                 chosen = candidate
                 if len(chosen) == target:
                     break
             if len(chosen) != target:
                 return None
 
-            # Greedy lowest-team-rating assignment, deterministic tie-break.
+            # Assign whole parties, not individual players, to the lower-rated team.
             teams: list[list[str]] = [[], []]
             totals = [0, 0]
-            for member in sorted(chosen, key=lambda m: (-m.rating, m.player_id)):
-                index = 0 if (totals[0], len(teams[0])) <= (totals[1], len(teams[1])) else 1
-                teams[index].append(member.player_id)
-                totals[index] += member.rating
+            for group in sorted(
+                chosen_groups,
+                key=lambda g: (-sum(m.rating for m in g), min(m.player_id for m in g)),
+            ):
+                eligible = [
+                    i for i in range(2)
+                    if len(teams[i]) + len(group) <= key.team_size
+                ]
+                if not eligible:
+                    return None
+                index = min(eligible, key=lambda i: (totals[i], len(teams[i]), i))
+                teams[index].extend(m.player_id for m in group)
+                totals[index] += sum(m.rating for m in group)
 
             match = Match(uuid4().hex, key, teams, arena)
             self._busy.add(arena)
