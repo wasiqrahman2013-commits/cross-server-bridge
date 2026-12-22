@@ -1,0 +1,11 @@
+# Fill these values only after the controller service is deployed.
+controller-url: "https://REPLACE-WITH-CONTROLLER-URL"
+agent-token: "REPLACE-WITH-A-LONG-RANDOM-TOKEN"
+server-id: "nexelmc-main"
+# Commands are DENIED unless their root command is explicitly listed here.
+# Start with diagnostics only. Add operational commands deliberately after testing.
+allowed-command-prefixes:
+  - "list"
+  - "tps"
+  - "version"
+  - "plugins"
