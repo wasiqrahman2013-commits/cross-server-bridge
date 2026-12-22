@@ -1,9 +1,9 @@
-# Fill these values only after the controller service is deployed.
-controller-url: "https://REPLACE-WITH-CONTROLLER-URL"
-agent-token: "REPLACE-WITH-A-LONG-RANDOM-TOKEN"
+# NexelMC Paper control agent. Keep the real token private and out of GitHub.
+controller-url: "https://archmc-universal-mcp.apps.bot-hosting.cloud"
+agent-token: "REPLACE_WITH_PRIVATE_AGENT_TOKEN"
 server-id: "nexelmc-main"
-# Commands are DENIED unless their root command is explicitly listed here.
-# Start with diagnostics only. Add operational commands deliberately after testing.
+# Commands are denied unless their root command is explicitly listed here.
+# Keep this diagnostic-only list until further testing is complete.
 allowed-command-prefixes:
   - "list"
   - "tps"
