@@ -1,0 +1,6 @@
+name: NexelControlBridge
+version: 0.1.0
+main: net.nexelmc.control.NexelControlBridge
+api-version: '1.21'
+author: NexelMC
+description: Authenticated outbound control bridge for NexelMC Paper servers
